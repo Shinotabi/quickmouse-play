@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0" />
+	<title>QUICKMOUSE 2.5D</title>
+	<meta name="theme-color" content="#07080a" />
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	<style>
+		* { box-sizing: border-box; }
+		html, body, #canvas {
+			margin: 0;
+			padding: 0;
+			border: 0;
+			width: 100%;
+			height: 100%;
+			background: #07080a;
+			color: #ecebe7;
+			overflow: hidden;
+			touch-action: none;
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+		}
+		#canvas {
+			display: block;
+		}
+		#canvas:focus {
+			outline: none;
+		}
+		#qm-loader {
+			position: fixed;
+			inset: 0;
+			z-index: 50;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			background: radial-gradient(circle at 50% 42%, #141720 0%, #07080a 72%);
+			transition: opacity 0.28s ease;
+		}
+		#qm-loader.hidden {
+			opacity: 0;
+			pointer-events: none;
+		}
+		.qm-card {
+			width: min(460px, 88vw);
+			padding: 32px 30px;
+			background: #0e0f12;
+			border: 1px solid #2c2e35;
+			border-top: 3px solid #ff4d00;
+			box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+		}
+		.qm-eyebrow {
+			font-size: 11px;
+			font-weight: 700;
+			letter-spacing: 0.14em;
+			color: #ff4d00;
+			margin-bottom: 6px;
+		}
+		.qm-title {
+			font-size: 32px;
+			font-weight: 900;
+			letter-spacing: -0.02em;
+			color: #ecebe7;
+			margin: 0 0 8px 0;
+		}
+		.qm-sub {
+			font-size: 12px;
+			color: #8a877f;
+			letter-spacing: 0.04em;
+			margin: 0 0 22px 0;
+		}
+		.qm-track {
+			width: 100%;
+			height: 8px;
+			background: #1b1d24;
+			border: 1px solid #2c2e35;
+			overflow: hidden;
+			position: relative;
+		}
+		.qm-fill {
+			height: 100%;
+			width: 4%;
+			background: linear-gradient(90deg, #ff4d00 0%, #ff8833 100%);
+			transition: width 0.14s linear;
+		}
+		.qm-fill.indeterminate {
+			width: 35%;
+			position: absolute;
+			animation: qm-slide 1.15s ease-in-out infinite;
+		}
+		@keyframes qm-slide {
+			0%   { left: -35%; }
+			100% { left: 100%; }
+		}
+		.qm-meta {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-top: 12px;
+			font-size: 11px;
+			font-weight: 700;
+			letter-spacing: 0.08em;
+			color: #a7a39b;
+			font-variant-numeric: tabular-nums;
+		}
+		#qm-pct {
+			color: #ecebe7;
+		}
+		#qm-notice {
+			display: none;
+			margin-top: 18px;
+			padding: 12px 14px;
+			background: #2b1416;
+			border: 1px solid #a83232;
+			color: #ffd7d7;
+			font-size: 12px;
+			line-height: 1.45;
+		}
+	</style>
+</head>
+<body>
+	<canvas id="canvas">Your browser does not support WebGL2.</canvas>
+	<noscript>JavaScript is required to run QUICKMOUSE 2.5D.</noscript>
+
+	<div id="qm-loader">
+		<div class="qm-card">
+			<div class="qm-eyebrow">QUICKMOUSE // WEB EDITION</div>
+			<h1 class="qm-title">QUICKMOUSE 2.5D</h1>
+			<p class="qm-sub">YOUR MOUSE HAS A SPEEDOMETER. 6 WORLDS - 13 COURSES.</p>
+			<div class="qm-track">
+				<div id="qm-fill" class="qm-fill indeterminate"></div>
+			</div>
+			<div class="qm-meta">
+				<span id="qm-status">INITIALIZING ENGINE...</span>
+				<span id="qm-pct">0%</span>
+			</div>
+			<div id="qm-notice"></div>
+		</div>
+	</div>
+
+	<script src="index.js"></script>
+	<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":28874872,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const loader = document.getElementById('qm-loader');
+	const fill = document.getElementById('qm-fill');
+	const statusTxt = document.getElementById('qm-status');
+	const pctTxt = document.getElementById('qm-pct');
+	const notice = document.getElementById('qm-notice');
+
+	function showError(err) {
+		console.error(err);
+		fill.classList.remove('indeterminate');
+		fill.style.width = '100%';
+		fill.style.background = '#d93829';
+		statusTxt.textContent = 'LAUNCH FAILED';
+		pctTxt.textContent = 'ERR';
+		notice.style.display = 'block';
+		notice.textContent = (err instanceof Error) ? err.message : String(err || 'Unknown WebGL2 error.');
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		showError('Missing required browser features: ' + missing.join(', '));
+		return;
+	}
+
+	let lastPct = 2;
+	engine.startGame({
+		onProgress: function (current, total) {
+			if (total > 0 && current > 0) {
+				fill.classList.remove('indeterminate');
+				const pct = Math.min(99, Math.max(lastPct, Math.round((current / total) * 100)));
+				lastPct = pct;
+				fill.style.width = pct + '%';
+				const curMb = (current / (1024 * 1024)).toFixed(1);
+				const totMb = (total / (1024 * 1024)).toFixed(1);
+				statusTxt.textContent = pct < 98 ? ('LOADING ASSETS  (' + curMb + ' / ' + totMb + ' MB)') : 'STARTING WEBGL2 ENGINE...';
+				pctTxt.textContent = pct + '%';
+			} else if (current > 0) {
+				const curMb = (current / (1024 * 1024)).toFixed(1);
+				statusTxt.textContent = 'LOADING ASSETS  (' + curMb + ' MB)';
+				pctTxt.textContent = '...';
+			}
+		},
+	}).then(function () {
+		fill.classList.remove('indeterminate');
+		fill.style.width = '100%';
+		statusTxt.textContent = 'READY.';
+		pctTxt.textContent = '100%';
+		loader.classList.add('hidden');
+		setTimeout(function () { loader.remove(); }, 320);
+	}, showError);
+}());
+	</script>
+</body>
+</html>
+
